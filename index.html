@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0f12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Link Dump" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Link Dump</title>
+  <style>
+    :root {
+      --bg: #0f0f12;
+      --surface: #1a1a1f;
+      --surface2: #24242b;
+      --border: #2e2e36;
+      --text: #f2f2f5;
+      --muted: #9a9aa3;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    .app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+
+    header {
+      padding: 16px 16px 12px;
+      position: sticky;
+      top: 0;
+      background: rgba(15,15,18,0.92);
+      backdrop-filter: blur(12px);
+      z-index: 20;
+      border-bottom: 1px solid var(--border);
+    }
+    header h1 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 12px; }
+
+    .search-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .search-row input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .search-row input:focus { border-color: var(--accent); }
+    .search-row input::placeholder { color: var(--muted); }
+
+    .add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .add-form input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .add-form input:focus { border-color: var(--accent); }
+    .add-form input::placeholder { color: var(--muted); }
+
+    .btn-row { display: flex; gap: 8px; }
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn:active { opacity: 0.85; }
+    .btn-ghost {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger { background: var(--danger); }
+    .btn-sm { padding: 8px 12px; font-size: 0.82rem; border-radius: 8px; }
+
+    main { flex: 1; padding: 12px 16px 24px; }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .count {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .link-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .link-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: background 0.15s;
+      user-select: none;
+    }
+    .link-card:active { background: var(--surface2); }
+
+    .link-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .link-url {
+      font-size: 0.78rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .link-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      gap: 8px;
+    }
+    .link-date { font-size: 0.72rem; color: var(--muted); }
+    .link-actions { display: flex; gap: 6px; }
+
+    .empty {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--muted);
+    }
+    .empty p { margin-top: 8px; font-size: 0.95rem; }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 340px;
+    }
+    .modal h2 { font-size: 1.1rem; margin-bottom: 8px; }
+    .modal p { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; line-height: 1.4; }
+    .modal-actions { display: flex; gap: 8px; }
+    .modal-actions .btn { flex: 1; text-align: center; }
+
+    .toast {
+      position: fixed;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      z-index: 200;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 20px;
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>Link Dump</h1>
+      <div class="search-row">
+        <input id="searchInput" type="search" placeholder="Filter links…" autocomplete="off" />
+      </div>
+      <div class="add-form">
+        <input id="urlInput" type="url" placeholder="Paste URL…" autocomplete="off" inputmode="url" />
+        <input id="titleInput" type="text" placeholder="Title (optional)" autocomplete="off" />
+        <div class="btn-row">
+          <button class="btn" id="addBtn" style="flex:1">Add Link</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="toolbar">
+        <button class="btn btn-ghost btn-sm" id="exportBtn">Export</button>
+        <button class="btn btn-ghost btn-sm" id="importBtn">Import</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
+      </div>
+
+      <div class="count" id="countLabel"></div>
+      <div id="emptyState" class="empty" style="display:none;">
+        <div style="font-size:2.2rem;">🔗</div>
+        <p>No links yet.<br>Paste a URL above to save it.</p>
+      </div>
+      <div id="linkList" class="link-list"></div>
+      <p class="hint">
+        Data stays on this phone.<br>
+        Use Export → save the file to iCloud/Files,<br>
+        then Import on a new phone.
+      </p>
+    </main>
+  </div>
+
+  <!-- Delete confirm -->
+  <div class="modal-overlay" id="deleteModal">
+    <div class="modal">
+      <h2>Delete link?</h2>
+      <p id="deleteText">This cannot be undone.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="cancelDelete">Cancel</button>
+        <button class="btn btn-danger" id="confirmDelete">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "linkDump_v1";
+    let links = [];
+    let pendingDeleteId = null;
+    let filter = "";
+
+    function load() {
+      try {
+        links = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        if (!Array.isArray(links)) links = [];
+      } catch {
+        links = [];
+      }
+    }
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(links));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function domainOf(url) {
+      try {
+        return new URL(url).hostname.replace(/^www\./, "");
+      } catch {
+        return "";
+      }
+    }
+
+    function formatDate(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      const now = new Date();
+      const diff = (now - d) / 1000;
+      if (diff < 60) return "just now";
+      if (diff < 3600) return Math.floor(diff / 60) + "m ago";
+      if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
+      if (diff < 604800) return Math.floor(diff / 86400) + "d ago";
+      return d.toLocaleDateString();
+    }
+
+    function normalizeUrl(raw) {
+      let u = raw.trim();
+      if (!u) return "";
+      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+      try {
+        new URL(u);
+        return u;
+      } catch {
+        return "";
+      }
+    }
+
+    function addLink() {
+      const urlRaw = document.getElementById("urlInput").value;
+      const titleRaw = document.getElementById("titleInput").value.trim();
+      const url = normalizeUrl(urlRaw);
+      if (!url) {
+        toast("Enter a valid URL");
+        return;
+      }
+      // avoid exact duplicates
+      if (links.some(l => l.url === url)) {
+        toast("Already saved");
+        return;
+      }
+      const title = titleRaw || domainOf(url) || url;
+      links.unshift({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        url,
+        title,
+        created: Date.now()
+      });
+      save();
+      document.getElementById("urlInput").value = "";
+      document.getElementById("titleInput").value = "";
+      render();
+      toast("Saved");
+    }
+
+    function filteredLinks() {
+      if (!filter) return links;
+      const f = filter.toLowerCase();
+      return links.filter(l =>
+        (l.title && l.title.toLowerCase().includes(f)) ||
+        (l.url && l.url.toLowerCase().includes(f))
+      );
+    }
+
+    function render() {
+      const list = filteredLinks();
+      const listEl = document.getElementById("linkList");
+      const emptyEl = document.getElementById("emptyState");
+      const countEl = document.getElementById("countLabel");
+
+      countEl.textContent = links.length
+        ? (filter ? `${list.length} of ${links.length} links` : `${links.length} link${links.length === 1 ? "" : "s"}`)
+        : "";
+
+      if (list.length === 0) {
+        emptyEl.style.display = "block";
+        listEl.innerHTML = "";
+        if (filter && links.length) {
+          emptyEl.innerHTML = `<div style="font-size:1.6rem;">🔍</div><p>No matches for “${escapeHtml(filter)}”</p>`;
+        } else {
+          emptyEl.innerHTML = `<div style="font-size:2.2rem;">🔗</div><p>No links yet.<br>Paste a URL above to save it.</p>`;
+        }
+        return;
+      }
+      emptyEl.style.display = "none";
+
+      listEl.innerHTML = list.map(l => `
+        <div class="link-card" data-id="${l.id}">
+          <div class="link-title">${escapeHtml(l.title)}</div>
+          <div class="link-url">${escapeHtml(l.url)}</div>
+          <div class="link-meta">
+            <span class="link-date">${formatDate(l.created)}</span>
+            <div class="link-actions">
+              <button class="btn btn-ghost btn-sm del-btn" data-id="${l.id}">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll(".link-card").forEach(card => {
+        card.addEventListener("click", e => {
+          if (e.target.closest(".del-btn")) return;
+          const id = card.dataset.id;
+          const item = links.find(x => x.id === id);
+          if (item) window.open(item.url, "_blank");
+        });
+      });
+      listEl.querySelectorAll(".del-btn").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          pendingDeleteId = btn.dataset.id;
+          const item = links.find(x => x.id === pendingDeleteId);
+          document.getElementById("deleteText").textContent =
+            item ? `Remove “${item.title}”?` : "This cannot be undone.";
+          document.getElementById("deleteModal").classList.add("show");
+        });
+      });
+    }
+
+    function exportLinks() {
+      if (links.length === 0) {
+        toast("Nothing to export");
+        return;
+      }
+      const data = {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        links
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `link-dump-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      toast("Exported");
+    }
+
+    function importLinks(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          let incoming = [];
+          if (Array.isArray(data)) incoming = data;
+          else if (data && Array.isArray(data.links)) incoming = data.links;
+          else throw new Error("Invalid file");
+
+          let added = 0;
+          const existingUrls = new Set(links.map(l => l.url));
+          incoming.forEach(item => {
+            if (!item || !item.url) return;
+            const url = normalizeUrl(item.url);
+            if (!url || existingUrls.has(url)) return;
+            links.unshift({
+              id: item.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
+              url,
+              title: item.title || domainOf(url) || url,
+              created: item.created || Date.now()
+            });
+            existingUrls.add(url);
+            added++;
+          });
+          save();
+          render();
+          toast(added ? `Imported ${added} link${added === 1 ? "" : "s"}` : "No new links");
+        } catch {
+          toast("Invalid file");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Events
+    document.getElementById("addBtn").addEventListener("click", addLink);
+    document.getElementById("urlInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("titleInput").focus();
+    });
+    document.getElementById("titleInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") addLink();
+    });
+    document.getElementById("searchInput").addEventListener("input", e => {
+      filter = e.target.value.trim();
+      render();
+    });
+    document.getElementById("exportBtn").addEventListener("click", exportLinks);
+    document.getElementById("importBtn").addEventListener("click", () => {
+      document.getElementById("importFile").click();
+    });
+    document.getElementById("importFile").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (file) importLinks(file);
+      e.target.value = "";
+    });
+    document.getElementById("cancelDelete").addEventListener("click", () => {
+      document.getElementById("deleteModal").classList.remove("show");
+      pendingDeleteId = null;
+    });
+    document.getElementById("confirmDelete").addEventListener("click", () => {
+      if (pendingDeleteId) {
+        links = links.filter(l => l.id !== pendingDeleteId);
+        save();
+        pendingDeleteId = null;
+        document.getElementById("deleteModal").classList.remove("show");
+        render();
+        toast("Deleted");
+      }
+    });
+
+    // Init
+    load();
+    render();
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
