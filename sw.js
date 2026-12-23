@@ -1,4 +1,4 @@
-const CACHE = "link-dump-v1";
+const CACHE = "link-dump-v2";
 const ASSETS = ["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -15,8 +15,39 @@ self.addEventListener("activate", e => {
   );
 });
 
+function isNavigation(request) {
+  if (request.mode === "navigate") return true;
+  const url = new URL(request.url);
+  return url.origin === self.location.origin &&
+    (url.pathname.endsWith("/") || url.pathname.endsWith("/index.html"));
+}
+
 self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET") return;
+
+  if (isNavigation(e.request)) {
+    e.respondWith(
+      fetch(e.request).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+        return res;
+      }).catch(() =>
+        caches.match(e.request).then(cached => cached || caches.match("./index.html"))
+      )
+    );
+    return;
+  }
+
   e.respondWith(
-    caches.match(e.request).then(cached => cached || fetch(e.request))
+    caches.match(e.request).then(cached => {
+      const fetched = fetch(e.request).then(res => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy));
+        }
+        return res;
+      });
+      return cached || fetched;
+    })
   );
 });
