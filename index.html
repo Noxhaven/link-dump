@@ -364,37 +364,51 @@
         return;
       }
       emptyEl.style.display = "none";
+      listEl.replaceChildren();
 
-      listEl.innerHTML = list.map(l => `
-        <div class="link-card" data-id="${l.id}">
-          <div class="link-title">${escapeHtml(l.title)}</div>
-          <div class="link-url">${escapeHtml(l.url)}</div>
-          <div class="link-meta">
-            <span class="link-date">${formatDate(l.created)}</span>
-            <div class="link-actions">
-              <button class="btn btn-ghost btn-sm del-btn" data-id="${l.id}">Delete</button>
-            </div>
-          </div>
-        </div>
-      `).join("");
+      list.forEach(l => {
+        const card = document.createElement("div");
+        card.className = "link-card";
+        card.dataset.id = l.id;
 
-      listEl.querySelectorAll(".link-card").forEach(card => {
-        card.addEventListener("click", e => {
-          if (e.target.closest(".del-btn")) return;
-          const id = card.dataset.id;
-          const item = links.find(x => x.id === id);
-          if (item) window.open(item.url, "_blank");
-        });
-      });
-      listEl.querySelectorAll(".del-btn").forEach(btn => {
-        btn.addEventListener("click", e => {
+        const title = document.createElement("div");
+        title.className = "link-title";
+        title.textContent = l.title;
+
+        const url = document.createElement("div");
+        url.className = "link-url";
+        url.textContent = l.url;
+
+        const meta = document.createElement("div");
+        meta.className = "link-meta";
+
+        const date = document.createElement("span");
+        date.className = "link-date";
+        date.textContent = formatDate(l.created);
+
+        const actions = document.createElement("div");
+        actions.className = "link-actions";
+
+        const del = document.createElement("button");
+        del.className = "btn btn-ghost btn-sm del-btn";
+        del.dataset.id = l.id;
+        del.textContent = "Delete";
+        del.addEventListener("click", e => {
           e.stopPropagation();
-          pendingDeleteId = btn.dataset.id;
-          const item = links.find(x => x.id === pendingDeleteId);
-          document.getElementById("deleteText").textContent =
-            item ? `Remove “${item.title}”?` : "This cannot be undone.";
+          pendingDeleteId = l.id;
+          document.getElementById("deleteText").textContent = `Remove “${l.title}”?`;
           document.getElementById("deleteModal").classList.add("show");
         });
+
+        actions.appendChild(del);
+        meta.append(date, actions);
+        card.append(title, url, meta);
+        card.addEventListener("click", e => {
+          if (e.target.closest(".del-btn")) return;
+          const safeUrl = normalizeUrl(l.url);
+          if (safeUrl) window.open(safeUrl, "_blank", "noopener,noreferrer");
+        });
+        listEl.appendChild(card);
       });
     }
 
