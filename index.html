@@ -157,7 +157,6 @@
     }
     .empty p { margin-top: 8px; font-size: 0.95rem; }
 
-    /* Modal */
     .modal-overlay {
       position: fixed;
       inset: 0;
@@ -237,10 +236,7 @@
       </div>
 
       <div class="count" id="countLabel"></div>
-      <div id="emptyState" class="empty" style="display:none;">
-        <div style="font-size:2.2rem;">🔗</div>
-        <p>No links yet.<br>Paste a URL above to save it.</p>
-      </div>
+      <div id="emptyState" class="empty" style="display:none;"></div>
       <div id="linkList" class="link-list"></div>
       <p class="hint">
         Data stays on this phone.<br>
@@ -250,7 +246,6 @@
     </main>
   </div>
 
-  <!-- Delete confirm -->
   <div class="modal-overlay" id="deleteModal">
     <div class="modal">
       <h2>Delete link?</h2>
@@ -287,14 +282,6 @@
       setTimeout(() => el.classList.remove("show"), 2200);
     }
 
-    function escapeHtml(s) {
-      return String(s)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
     function formatDate(ts) {
       if (!ts) return "";
       const d = new Date(ts);
@@ -315,7 +302,6 @@
         toast("Enter a valid URL");
         return;
       }
-      // avoid exact duplicates
       if (links.some(l => l.url === url)) {
         toast("Already saved");
         return;
@@ -343,6 +329,23 @@
       );
     }
 
+    function renderEmptyState(kind) {
+      const emptyEl = document.getElementById("emptyState");
+      emptyEl.replaceChildren();
+      const icon = document.createElement("div");
+      const p = document.createElement("p");
+      if (kind === "filter") {
+        icon.style.fontSize = "1.6rem";
+        icon.textContent = "🔍";
+        p.textContent = `No matches for “${filter}”`;
+      } else {
+        icon.style.fontSize = "2.2rem";
+        icon.textContent = "🔗";
+        p.append("No links yet.", document.createElement("br"), "Paste a URL above to save it.");
+      }
+      emptyEl.append(icon, p);
+    }
+
     function render() {
       const list = filteredLinks();
       const listEl = document.getElementById("linkList");
@@ -355,12 +358,8 @@
 
       if (list.length === 0) {
         emptyEl.style.display = "block";
-        listEl.innerHTML = "";
-        if (filter && links.length) {
-          emptyEl.innerHTML = `<div style="font-size:1.6rem;">🔍</div><p>No matches for “${escapeHtml(filter)}”</p>`;
-        } else {
-          emptyEl.innerHTML = `<div style="font-size:2.2rem;">🔗</div><p>No links yet.<br>Paste a URL above to save it.</p>`;
-        }
+        listEl.replaceChildren();
+        renderEmptyState(filter && links.length ? "filter" : "none");
         return;
       }
       emptyEl.style.display = "none";
@@ -455,7 +454,6 @@
       reader.readAsText(file);
     }
 
-    // Events
     document.getElementById("addBtn").addEventListener("click", addLink);
     document.getElementById("urlInput").addEventListener("keydown", e => {
       if (e.key === "Enter") document.getElementById("titleInput").focus();
@@ -491,7 +489,6 @@
       }
     });
 
-    // Init
     load();
     render();
 
