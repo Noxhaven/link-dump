@@ -264,19 +264,17 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="links.js"></script>
   <script>
-    const STORAGE_KEY = "linkDump_v1";
+    const { STORAGE_KEY, parseStoredLinks, parseImportPayload, normalizeUrl, newId, domainOf } = LinkDump;
     let links = [];
     let pendingDeleteId = null;
     let filter = "";
 
     function load() {
-      try {
-        links = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        if (!Array.isArray(links)) links = [];
-      } catch {
-        links = [];
-      }
+      const raw = localStorage.getItem(STORAGE_KEY);
+      links = parseStoredLinks(raw);
+      if (raw !== JSON.stringify(links)) save();
     }
     function save() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(links));
@@ -297,14 +295,6 @@
         .replace(/"/g, "&quot;");
     }
 
-    function domainOf(url) {
-      try {
-        return new URL(url).hostname.replace(/^www\./, "");
-      } catch {
-        return "";
-      }
-    }
-
     function formatDate(ts) {
       if (!ts) return "";
       const d = new Date(ts);
@@ -315,18 +305,6 @@
       if (diff < 86400) return Math.floor(diff / 3600) + "h ago";
       if (diff < 604800) return Math.floor(diff / 86400) + "d ago";
       return d.toLocaleDateString();
-    }
-
-    function normalizeUrl(raw) {
-      let u = raw.trim();
-      if (!u) return "";
-      if (!/^https?:\/\//i.test(u)) u = "https://" + u;
-      try {
-        new URL(u);
-        return u;
-      } catch {
-        return "";
-      }
     }
 
     function addLink() {
@@ -344,7 +322,7 @@
       }
       const title = titleRaw || domainOf(url) || url;
       links.unshift({
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+        id: newId(),
         url,
         title,
         created: Date.now()
@@ -443,25 +421,14 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          const data = JSON.parse(reader.result);
-          let incoming = [];
-          if (Array.isArray(data)) incoming = data;
-          else if (data && Array.isArray(data.links)) incoming = data.links;
-          else throw new Error("Invalid file");
+          const incoming = parseImportPayload(JSON.parse(reader.result));
 
           let added = 0;
           const existingUrls = new Set(links.map(l => l.url));
           incoming.forEach(item => {
-            if (!item || !item.url) return;
-            const url = normalizeUrl(item.url);
-            if (!url || existingUrls.has(url)) return;
-            links.unshift({
-              id: item.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
-              url,
-              title: item.title || domainOf(url) || url,
-              created: item.created || Date.now()
-            });
-            existingUrls.add(url);
+            if (existingUrls.has(item.url)) return;
+            links.unshift(item);
+            existingUrls.add(item.url);
             added++;
           });
           save();

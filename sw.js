@@ -1,5 +1,5 @@
-const CACHE = "link-dump-v2";
-const ASSETS = ["./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const CACHE = "link-dump-v3";
+const ASSETS = ["./index.html", "./links.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(
